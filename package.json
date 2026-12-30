@@ -1,0 +1,31 @@
+{
+  "name": "uri-frame",
+  "version": "1.0.0",
+  "description": "우리 다 나와? — 단체사진을 이용한 여행 카메라 화각 비교 도구",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --experimental-strip-types --test tests/frame.test.mjs tests/api.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "setup": "node scripts/setup.mjs",
+    "check:api": "node --experimental-strip-types scripts/check-api.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.31.0",
+    "next": "16.5.3",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.3"
+  },
+  "type": "module"
+}
