@@ -1,72 +1,122 @@
-# 우리 다 나와?
+<h1 align="center">
+  <img src="public/favicon.svg" width="32" height="32" alt=""> 우리 다 나와?
+</h1>
 
-여행용 카메라를 사거나 빌리기 전에, 전에 찍은 단체사진으로 **친구들의 얼굴이 전부 들어올지** 확인합니다. GenRank의 여행 카메라 추천 목록에 제조사 렌즈 사양과 사진 속 얼굴 위치를 연결했습니다.
+<p align="center">
+  <strong>AI가 추천한 여행 카메라로 찍으면 양쪽 끝에 선 친구들도 다 나올까요?</strong><br>
+  내 단체사진으로 카메라별 촬영 범위를 비교하고, 모두 담으려면 얼마나 물러나야 하는지 확인하세요.
+</p>
 
-![우리 다 나와? 단체사진 화각 비교](public/cover.png)
+<p align="center">
+  <a href="https://all-in-frame.vercel.app/"><strong>바닷가 예시로 바로 체험하기</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://all-in-frame.vercel.app/guide">계산 방법과 카메라 사양</a>
+  &nbsp;·&nbsp;
+  <a href="https://www.genrank.com/ko-kr/q/electronics-cameras-best-general-2">GenRank 추천 원문</a>
+</p>
 
-## 먼저 해 볼 것
+[![우리 다 나와 실제 화면. 3 m 거리에서 리코 GR IIIx를 선택하면 네 명 중 가운데 두 명만 흰색 프레임에 들어오고, 1 m 뒤에서 보기를 제안합니다.](docs/screenshots/studio.png)](https://all-in-frame.vercel.app/?camera=gr-iiix)
 
-첫 화면의 바닷가 사진을 24 mm로 3 m 거리에서 촬영했다고 가정합니다. 카메라를 바꾸면 흰색 프레임이 달라집니다.
+## 네 명을 한 장에 담는 두 가지 방법
 
-| 카메라 | 35mm 환산 초점거리 | 현재 자리에서 담기는 얼굴 | 더 뒤로 갈 거리 |
-| --- | --- | --- | --- |
-| 소니 RX100 VII | 24 mm | 4명 | 0 cm |
-| 리코 GR IIIx | 40 mm | 2명 | 100 cm |
-| 리코 GR IV | 28 mm | 4명 | 0 cm |
-| 후지필름 X100VI | 35 mm | 2명 | 50 cm |
+바닷가 단체사진은 **3 m 거리에서 24 mm**로 찍었다고 가정합니다. 같은 자리에서 리코 GR IIIx(40 mm)로 바꾸면 원본의 가로와 세로가 각각 60%만 들어옵니다. 그래서 양 끝에 선 두 친구의 얼굴이 흰색 프레임을 벗어납니다.
 
-GR IIIx에서 **1 m 뒤에서 보기**를 누른 뒤 원래 자리로 돌아옵니다. **뒤에 벽이 있어요**를 켜고 여유 공간을 50 cm로 바꿔 보세요. 비교 결과에서 그 공간에 맞는 카메라를 고를 수 있습니다.
+| 뒤로 물러날 수 있다면 | 등 뒤가 벽이라면 |
+| :---: | :---: |
+| ![리코 GR IIIx로 1 m 뒤로 물러나 네 사람의 얼굴이 모두 흰색 프레임 안에 들어온 화면](docs/screenshots/gr-iiix-4m.png) | ![소니 RX100 VII로 바꿔 원래 위치에서 네 명을 모두 담은 화면](docs/screenshots/rx100-vii-3m.png) |
+| **GR IIIx · 40 mm · 4 m** | **RX100 VII · 24 mm · 3 m** |
+| **1 m 뒤에서 보기**를 누르면 같은 카메라로 네 명을 모두 담는 구도를 볼 수 있습니다. | **뒤에 벽이 있어요**를 켜고 여유 공간을 0 m로 두세요. 비교 결과에서 **RX100 VII**를 고르면 제자리에서도 네 명이 다 나옵니다. |
 
-사진을 여러 장 선택하면 각 모델로 원래 자리에서 모든 얼굴을 담을 수 있는 장수를 계산합니다. 동점일 때는 더 많은 AI 답변에 등장한 모델을 먼저 보여 줍니다. 모델을 누르면 얼굴이 잘린 첫 사진을 확인할 수 있습니다.
+**모델명을 누르면** 해당 카메라가 선택된 상태로 예시 사진이 열립니다.
 
-## 실행
+| 카메라 | 환산 초점거리 | 3 m에서 담기는 인원 | 더 물러날 거리 |
+| --- | ---: | ---: | ---: |
+| [소니 RX100 VII](https://all-in-frame.vercel.app/?camera=rx100-vii) | 24 mm | 4명 | 0 cm |
+| [리코 GR IV](https://all-in-frame.vercel.app/?camera=gr-iv) | 28 mm | 4명 | 0 cm |
+| [후지필름 X100VI](https://all-in-frame.vercel.app/?camera=x100vi) | 35 mm | 2명 | 50 cm |
+| [리코 GR IIIx](https://all-in-frame.vercel.app/?camera=gr-iiix) | 40 mm | 2명 | 1 m |
 
-처음 시작하는 분은 [설치와 GitHub 관리 안내](START_HERE.md)를 참고하세요. Node.js 24 LTS를 권장합니다.
+## GenRank 추천을 내 사진에 적용하는 과정
+
+[GenRank.com](https://www.genrank.com/ko-kr/q/electronics-cameras-best-general-2)에서 “**여행 가서 쓰기 좋은 똑딱이 카메라 추천해 줘**”라는 질문에 대한 AI별 답변을 가져옵니다. 각 답변에서 같은 모델을 한 번만 세고, 제조사 사양으로 확인한 초점거리를 연결합니다.
+
+2026년 12월 27일 기준 네이버 AI 브리핑 답변에는 제품명 10개가 등장했습니다. 그중 사양을 확인한 **6대**를 바닷가 사진에 적용해 보니 **4대**가 제자리에서 네 명을 모두 담을 수 있었습니다.
+
+<table>
+  <tr>
+    <th width="50%">데이터 보기 · 추천 모델과 사양</th>
+    <th width="50%">카메라별 결과 비교 · 뒤쪽 여유 0 m</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/genrank.png" alt="GenRank 추천 기록에서 네이버 AI 브리핑의 카메라 6대와 제조사 사양 링크를 보여 주는 화면"></td>
+    <td valign="top"><img src="docs/screenshots/comparison.png" alt="RX100 VII, GR IV, PowerShot V1, TZ99는 제자리에서 촬영할 수 있고 X100VI는 50 cm, GR IIIx는 1 m가 더 필요한 비교표"></td>
+  </tr>
+</table>
+
+**왜 RX100 VII를 추천했을까요?** AI 답변 6개를 모두 비교해 보니 소니 RX100 VII가 4개 답변에 등장했습니다. 제자리에서 네 명을 모두 담는 모델 중 가장 자주 언급된 카메라입니다. 추천 목록은 측정 주에 따라 달라질 수 있습니다.
+
+## 내 사진으로 비교하기
+
+여러 장을 넣으면 **제자리에서 모두 담을 수 있는 사진이 가장 많은 모델**을 먼저 보여 줍니다. 사진 수가 같을 때만 더 많은 AI 답변에 등장한 모델을 우선합니다.
+
+1. **내 사진 불러오기**에서 장당 40 MB 이하의 사진을 최대 30장 선택합니다.
+2. **얼굴 편집**에서 놓친 얼굴을 추가하거나 표시 위치와 크기를 고칩니다. 얼굴 표시가 없는 사진은 여러 장 비교에서 제외됩니다.
+3. **촬영 조건**에서 원래 촬영 거리를 맞춥니다. 기본 거리는 3 m이며, 촬영 정보에서 환산 초점거리를 읽지 못하면 24 mm로 시작합니다.
+4. **비교 결과**에서 모델을 선택하면 얼굴이 잘린 첫 사진을 확인할 수 있습니다. **결과 사진 저장**을 누르면 비교 화면을 JPEG로 내려받습니다.
+
+> **사진은 브라우저에서만 분석합니다.** 사진과 얼굴 좌표를 서버로 전송하지 않습니다. 새로고침하면 불러온 사진과 얼굴 표시가 사라집니다. 직접 저장한 JPEG에는 얼굴이 포함됩니다.
+
+<details>
+<summary><strong>이동 거리는 어떻게 계산하나요?</strong></summary>
+
+원본과 비교할 카메라의 초점거리는 모두 35 mm 환산값입니다. 줌 렌즈는 가장 넓게 찍을 수 있는 설정을 사용합니다.
+
+- 같은 자리에서 담기는 가로·세로 비율은 `원본 초점거리 ÷ 비교할 초점거리`입니다.
+- 사진 중심에서 가장 멀리 있는 얼굴 표시의 가장자리까지 포함하도록 필요한 촬영 거리를 계산합니다. 더 물러날 거리는 1 cm 단위로 올립니다.
+- 바닷가 예시에서 네 명을 모두 담으려면 원본 너비의 80%가 필요합니다. 40 mm에서 필요한 거리는 `3 m × 0.8 × (40 ÷ 24) = 4 m`이므로 1 m 더 물러나면 됩니다.
+
+모두 같은 거리에 서 있고 사진의 중심과 가로세로 비율이 유지된다고 가정합니다. 원본 밖의 풍경은 생성하지 않습니다. 얼굴을 기준으로 계산하기 때문에 전신이 잘릴 수 있고, 앞뒤로 선 사람이나 렌즈 왜곡, 사진을 자른 정도에 따라 실제 결과가 달라질 수 있습니다.
+
+[계산 코드](lib/frame.ts) · [모델별 제조사 사양](https://all-in-frame.vercel.app/guide)
+
+</details>
+
+## 로컬에서 실행하기
+
+Node.js 24를 권장합니다. API 키가 없어도 2026년 12월 27일 기준 공개 답변 예시로 비교할 수 있습니다.
 
 ```sh
+git clone https://github.com/minseo9904/All-In-Frame.git
+cd All-In-Frame
 npm ci
 npm run setup
 npm run dev
 ```
 
-[http://localhost:3000](http://localhost:3000)을 엽니다. 포트가 이미 사용 중이면 터미널에 안내된 주소로 접속합니다.
+[localhost:3000](http://localhost:3000) 또는 터미널에 표시된 주소를 엽니다. `npm run setup`은 `.env.local`이 없을 때만 새로 만듭니다.
 
-- **예시로 사용** — 키가 없으면 2026년 12월 27일 측정 주의 공개 답변에서 확인한 카메라를 사용합니다.
-- **내 키로 사용** — 처음 생성한 `.env.local`에서 `GENRANK_API_KEY=` 뒤에 키 값만 입력합니다. 서버를 재시작한 다음 **데이터 보기**에서 **API 연결됨**을 확인합니다. `npm run check:api`는 명령을 실행할 때 GenRank에 한 번 요청해 연결을 점검합니다.
-- **배포** — Next.js 서버가 실행되는 호스팅에 연결하고 서버 환경 변수 `GENRANK_API_KEY`를 따로 등록합니다. 자체 도메인으로 공유할 때는 `SITE_URL`을 선택적으로 설정할 수 있습니다.
+<details>
+<summary><strong>GenRank API 연결과 배포</strong></summary>
 
-실제 키는 Git이 무시하는 `.env.local`에만 적습니다. 저장소에 포함되는 `.env.example`은 빈 양식으로 유지합니다.
+1. 로컬에서는 `.env.local`의 `GENRANK_API_KEY=` 뒤에 키 값만 넣습니다. 키는 서버에서만 사용하며 Git에 커밋하지 않습니다.
+2. `npm run check:api`로 연결을 확인합니다. 실행할 때마다 GenRank에 한 번 요청합니다.
+3. 개발 서버를 다시 시작하고 **데이터 보기**에서 **API 연결됨**을 확인합니다.
+4. Vercel 등 Next.js 서버를 지원하는 환경에 배포할 때는 서버 환경 변수에 `GENRANK_API_KEY`를 따로 등록합니다. 공유 링크의 기준 주소는 `SITE_URL`로 지정할 수 있습니다.
 
-## 데이터와 계산
+서버는 [GenRank API](https://www.genrank.com/data/api)에 다음 요청을 보냅니다.
 
-출처: [GenRank.com](https://www.genrank.com/ko-kr/q/electronics-cameras-best-general-2) · [API 문서](https://www.genrank.com/data/api)
+```http
+GET https://www.genrank.com/api/v2/questions/electronics-cameras-best-general-2/results?language=ko
+```
 
-- 사용한 질문은 ‘여행 가서 쓰기 좋은 똑딱이 카메라 추천해 줘’입니다. 서버가 `GET https://www.genrank.com/api/v2/questions/electronics-cameras-best-general-2/results?language=ko`를 Bearer 방식으로 요청합니다.
-- 브라우저는 `/api/recommendations`에서 측정 주, AI별 모델 ID, 항목 수와 상태를 읽습니다. 서버는 모델명을 정규화하고 중복을 제거합니다. 제조사 사양을 확인한 13종만 연결합니다. 개별 출처는 앱의 **데이터 보기 → 사양 보기** 및 **계산 방법과 자료 출처**에서 확인할 수 있습니다.
-- 실행 중인 서버는 이번 주 추천 결과를 메모리에 보관하고 한국 시간 일요일에 주가 바뀐 뒤 첫 요청에서 다시 불러옵니다. 서버 인스턴스 교체 시 다시 조회될 수 있습니다. 정상 응답에 한해 공유 캐시가 최대 1시간 보관하도록 설정했습니다. 오류 시 이전 기록이나 예시로 전환하고 상태를 표시합니다.
-- 모든 초점거리는 35mm 환산값입니다. 줌 카메라는 가장 넓은 화각을 사용합니다. 원본 초점거리를 목표 초점거리로 나눈 비율만큼 가로와 세로가 들어오며, 얼굴 사각형이 모두 포함되기 위한 이동 거리를 cm 단위로 올림합니다. 원본 밖 풍경은 생성하지 않습니다.
-- 모든 사람이 같은 거리에 있고 동일한 중심, 화면 비율로 촬영한다고 가정합니다. 전신 포함 여부, 렌즈 왜곡, 원근감에 따라 실제 결과는 달라질 수 있습니다. 기본값은 거리 3 m, 환산 초점거리 정보가 없을 때 24 mm입니다.
+브라우저는 [`/api/recommendations`](app/api/recommendations/route.ts)에서 측정 주, AI별 카메라 ID, 항목 수, 연결 상태를 읽습니다. 현재 제조사 사양을 등록한 모델은 [13종](lib/cameras.ts)입니다.
 
-## 사진 처리와 개인정보
+이번 주 응답은 서버 인스턴스 메모리에 한국 시간 기준 다음 일요일 0시까지 보관하고, 이후 첫 요청 때 갱신합니다. 정상 응답은 공유 캐시에도 최대 1시간 보관합니다. 갱신에 실패하면 이전 기록이나 예시를 표시하고 10분 뒤 다시 조회할 수 있습니다.
 
-사진은 장당 40 MB 이하로 최대 30장까지 선택합니다. 브라우저에서 읽은 사진과 얼굴 영역을 기기 안에서만 처리합니다. 사진이나 얼굴 좌표를 서버로 전송하지 않습니다. 잘못 찾은 얼굴은 직접 수정할 수 있고, 새로고침하면 선택한 사진이 사라집니다. 직접 내려받은 결과 이미지에는 얼굴이 포함됩니다.
+</details>
 
-## 프로젝트 구성
-
-| 파일 | 바꿀 수 있는 내용 |
-| --- | --- |
-| [app/studio.tsx](app/studio.tsx) | 첫 화면, 버튼, 안내 문구, 비교 결과 |
-| [app/globals.css](app/globals.css) | 색상, 간격, 모바일 화면 |
-| [app/finder.tsx](app/finder.tsx) | 프레임 표시, 얼굴 편집 |
-| [lib/cameras.ts](lib/cameras.ts) | 비교 대상, 제조사 사양 출처, 모델명 매칭 |
-| [lib/frame.ts](lib/frame.ts) | 촬영 거리와 잘림 계산 |
-| [lib/pick.ts](lib/pick.ts) | 개인 사진첩 기준 추천 |
-| [lib/photo.ts](lib/photo.ts) | 촬영 정보 읽기와 얼굴 감지 |
-| [lib/latest.ts](lib/latest.ts) | GenRank 요청, 주간 캐시, 오류 처리 |
-| [app/api/recommendations/route.ts](app/api/recommendations/route.ts) | 서버 환경 변수와 응답 |
-| [app/print.ts](app/print.ts) | 결과 JPEG 만들기 |
-
-## 테스트와 도구
+<details>
+<summary><strong>테스트와 프로젝트 구성</strong></summary>
 
 ```sh
 npm test
@@ -75,6 +125,21 @@ npm run build
 npm start
 ```
 
-테스트는 실제 키나 유료 요청 없이 가상 응답으로 작동합니다. 촬영 범위, 벽 제한, 카메라 식별, 주간 갱신, 추천 순서와 서버 응답을 검사합니다.
+테스트는 모의 응답을 사용하며 실제 API 키가 필요 없습니다. 촬영 범위, 뒷공간 제한, 카메라 식별, 추천 순서, 주간 갱신과 서버 응답을 검사합니다.
 
-Next.js, TypeScript, React, [Lucide](https://lucide.dev/license), 브라우저 FaceDetector 또는 [Face-API와 Tiny Face Detector](public/local/face-api-LICENSE.txt), [exifr](public/local/exifr-LICENSE.txt), [Noto Sans KR](public/fonts/LICENSE)을 사용했습니다. 예시 일러스트, 설명 문구, 프로그램과 테스트 작성에 OpenAI ChatGPT와 Codex를 활용했습니다.
+| 기능 | 관련 파일 |
+| --- | --- |
+| 비교 화면과 스타일 | [app/studio.tsx](app/studio.tsx) · [app/globals.css](app/globals.css) |
+| 얼굴 감지, 촬영 정보, 영역 편집 | [lib/photo.ts](lib/photo.ts) · [app/finder.tsx](app/finder.tsx) |
+| 화각 계산과 사진첩 추천 | [lib/frame.ts](lib/frame.ts) · [lib/pick.ts](lib/pick.ts) |
+| 카메라 사양과 GenRank 연동 | [lib/cameras.ts](lib/cameras.ts) · [lib/latest.ts](lib/latest.ts) · [API 라우트](app/api/recommendations/route.ts) |
+| 결과 이미지 저장 | [app/print.ts](app/print.ts) |
+| 테스트 | [계산과 추천](tests/frame.test.mjs) · [API 응답](tests/api.test.mjs) |
+
+</details>
+
+## 사용한 기술과 자료
+
+Next.js, React, TypeScript를 사용했습니다. 브라우저의 FaceDetector 또는 [Face-API와 Tiny Face Detector](public/local/face-api-LICENSE.txt)로 얼굴을 찾고, [exifr](public/local/exifr-LICENSE.txt)로 촬영 정보를 읽습니다. 아이콘은 [Lucide](https://lucide.dev/license), 글꼴은 [Noto Sans KR](public/fonts/LICENSE)을 사용했습니다.
+
+위 화면은 [배포된 서비스](https://all-in-frame.vercel.app/)에서 예시 사진으로 직접 비교한 결과입니다. 바닷가 예시는 설명용 일러스트입니다. 화면 디자인, 예시 일러스트, 설명 문구, 프로그램과 테스트 작성에 OpenAI ChatGPT와 Codex를 활용했습니다.
