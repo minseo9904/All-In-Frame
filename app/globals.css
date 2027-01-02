@@ -1598,16 +1598,16 @@ footer span {
   text-align: left;
 }
 
-.focalFact {
+.headFact {
   margin: 0 0 0.75rem;
   font-weight: 700;
   word-break: keep-all;
 }
-.focalFact > a {
+.headFact > a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.focalFact span {
+.headFact span {
   color: var(--muted);
   font-weight: 400;
   font-size: var(--small);
