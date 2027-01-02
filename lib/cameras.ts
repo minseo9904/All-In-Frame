@@ -103,7 +103,32 @@ export type Data = {
   status: 'sample' | 'api' | 'error' | 'empty' | 'stale';
   /** GenRank API에서 받은 시각(ISO). 예시 데이터에는 없어요. */
   fetchedAt?: string;
+  /** 답변 원문 중 화각·초점거리를 말한 AI. 원문은 서버 밖으로 보내지 않아요. */
+  focal?: { total: number; models: string[] };
+  /** 바로 앞 주의 같은 질문 결과 */
+  previous?: { week: string; rows: Row[] };
 };
+const focalWords =
+  /화각|초점\s*거리|광각|환산\s*\d|\d{2}\s*[-~–]\s*\d{2,3}\s*mm|focal\s*length|wide[- ]?angle/i;
+/** 카메라 id → 그 카메라를 추천한 AI 수 */
+export function countByCamera(rows: Row[]) {
+  const counts = new Map<string, number>();
+  for (const r of rows)
+    if (r.name !== '직접 선택')
+      for (const id of r.ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
+export function weeklyChange(data: Data) {
+  if (!data.previous) return null;
+  const now = countByCamera(data.rows),
+    before = countByCamera(data.previous.rows);
+  return {
+    week: data.previous.week,
+    added: [...now.keys()].filter((id) => !before.has(id)),
+    removed: [...before.keys()].filter((id) => !now.has(id)),
+    before,
+  };
+}
 export const entityUrl = (slug: string) =>
   'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(slug);
 export function entitySlug(data: Data, cameraId: string) {
@@ -137,7 +162,7 @@ export function parseResults(data: unknown): Data | null {
   type Payload = {
     week_start?: string;
     models?: { model_id: string; name: string }[];
-    responses?: { status: string; model_id: string; entities?: { id?: unknown; name: string; rank: number; slug?: unknown }[] }[];
+    responses?: { status: string; model_id: string; response_text?: unknown; entities?: { id?: unknown; name: string; rank: number; slug?: unknown }[] }[];
     entities?: { id?: unknown; slug?: unknown }[];
   };
   const p = data as Payload;
@@ -150,6 +175,13 @@ export function parseResults(data: unknown): Data | null {
   )
     return null;
   const rows: Row[] = [];
+  const focal = { total: 0, models: [] as string[] };
+  for (const r of p.responses) {
+    if (r.status !== 'ok' || typeof r.response_text !== 'string' || !r.response_text) continue;
+    focal.total += 1;
+    const name = p.models.find((m) => m.model_id === r.model_id)?.name || r.model_id;
+    if (focalWords.test(r.response_text) && typeof name === 'string') focal.models.push(name);
+  }
   // 답변 항목에 slug가 없으면 응답의 전체 항목 목록에서 같은 id를 찾아요.
   const slugs = new Map<unknown, unknown>(
     Array.isArray(p.entities) ? p.entities.filter((e) => e?.id).map((e) => [e.id, e.slug]) : [],
@@ -184,5 +216,7 @@ export function parseResults(data: unknown): Data | null {
   rows.sort(
     (a, b) => Number(/브리핑|briefing/i.test(b.name)) - Number(/브리핑|briefing/i.test(a.name)),
   );
-  return rows.length ? { week: p.week_start, rows, status: 'api' } : null;
+  return rows.length
+    ? { week: p.week_start, rows, status: 'api', ...(focal.total ? { focal } : {}) }
+    : null;
 }
