@@ -1,4 +1,12 @@
 import Studio from './studio';
-export default function Home() {
-  return <Studio />;
+import { getLatest } from '../lib/latest.ts';
+
+// 요청마다 서버에서 그려, 첫 HTML에 이번 주 데이터가 들어가게 해요.
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  // GenRank가 느리면 2.5초 뒤 화면부터 보내고, 브라우저가 이어서 받아요.
+  const giveUp = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 2500));
+  const data = await Promise.race([getLatest(process.env.GENRANK_API_KEY), giveUp]);
+  return <Studio initial={data} />;
 }

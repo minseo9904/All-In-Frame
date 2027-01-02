@@ -90,12 +90,25 @@ export const cameras = [
 ];
 export type Camera = (typeof cameras)[number];
 export const byId = (id: string) => cameras.find((c) => c.id === id)!;
-export type Row = { name: string; ids: string[]; total: number };
+export type Row = {
+  name: string;
+  ids: string[];
+  total: number;
+  /** 카메라 id → GenRank 제품 페이지 slug. 응답에 slug가 있을 때만 채워요. */
+  links?: Record<string, string>;
+};
 export type Data = {
   week: string;
   rows: Row[];
   status: 'sample' | 'api' | 'error' | 'empty' | 'stale';
+  /** GenRank API에서 받은 시각(ISO). 예시 데이터에는 없어요. */
+  fetchedAt?: string;
 };
+export const entityUrl = (slug: string) =>
+  'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(slug);
+export function entitySlug(data: Data, cameraId: string) {
+  return data.rows.find((row) => row.links?.[cameraId])?.links?.[cameraId];
+}
 export const example: Data = {
   week: '2026-12-27',
   status: 'sample',
@@ -124,7 +137,8 @@ export function parseResults(data: unknown): Data | null {
   type Payload = {
     week_start?: string;
     models?: { model_id: string; name: string }[];
-    responses?: { status: string; model_id: string; entities?: { name: string; rank: number }[] }[];
+    responses?: { status: string; model_id: string; entities?: { id?: unknown; name: string; rank: number; slug?: unknown }[] }[];
+    entities?: { id?: unknown; slug?: unknown }[];
   };
   const p = data as Payload;
   if (
@@ -136,11 +150,16 @@ export function parseResults(data: unknown): Data | null {
   )
     return null;
   const rows: Row[] = [];
+  // 답변 항목에 slug가 없으면 응답의 전체 항목 목록에서 같은 id를 찾아요.
+  const slugs = new Map<unknown, unknown>(
+    Array.isArray(p.entities) ? p.entities.filter((e) => e?.id).map((e) => [e.id, e.slug]) : [],
+  );
   for (const r of p.responses) {
     if (r.status !== 'ok' || !Array.isArray(r.entities)) continue;
     const group = p.models.find((m) => m.model_id === r.model_id);
     const name = group?.name || r.model_id;
     const ids: string[] = [];
+    const links: Record<string, string> = {};
     for (const item of [...r.entities].sort((a, b) => a.rank - b.rank)) {
       if (typeof item.name !== 'string') continue;
       const cleaned = item.name
@@ -148,9 +167,19 @@ export function parseResults(data: unknown): Data | null {
         .toLowerCase()
         .replace(/[^a-z0-9가-힣]/g, '');
       const id = cameras.find((cam) => cam.re.test(cleaned))?.id;
-      if (id && !ids.includes(id)) ids.push(id);
+      if (id && !ids.includes(id)) {
+        ids.push(id);
+        const slug = item.slug || slugs.get(item.id);
+        if (typeof slug === 'string' && slug && slug.length <= 200) links[id] = slug;
+      }
     }
-    if (ids.length && typeof name === 'string') rows.push({ name, ids, total: r.entities.length });
+    if (ids.length && typeof name === 'string')
+      rows.push({
+        name,
+        ids,
+        total: r.entities.length,
+        ...(Object.keys(links).length ? { links } : {}),
+      });
   }
   rows.sort(
     (a, b) => Number(/브리핑|briefing/i.test(b.name)) - Number(/브리핑|briefing/i.test(a.name)),

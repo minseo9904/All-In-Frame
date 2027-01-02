@@ -4,6 +4,13 @@ export const metadata = {
   title: '화각을 계산하는 방법과 자료 출처 | 우리 다 나와?',
   description:
     '단체사진의 얼굴 위치와 35mm 환산 초점거리를 이용해 프레임과 촬영 거리를 계산하는 방법입니다.',
+  openGraph: {
+    title: '화각을 계산하는 방법과 자료 출처 | 우리 다 나와?',
+    description: '단체사진에 누가 나올지 계산하는 방법과 자료 출처예요.',
+    images: ['/cover.png'],
+    locale: 'ko_KR',
+    type: 'article',
+  },
 };
 export default function Guide() {
   return (

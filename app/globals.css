@@ -1521,3 +1521,79 @@ footer span {
     padding: 42px 0;
   }
 }
+
+.stateNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--lime);
+  color: var(--ink);
+}
+.stateNotice p {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-weight: 700;
+}
+.stateNotice small {
+  display: block;
+  font-weight: 400;
+}
+.stateNotice button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+}
+.pickLink {
+  margin: 0.75rem 0 0;
+  font-size: var(--small);
+}
+.pickLink a,
+.sourceTable a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sourceTable {
+  margin-top: 1.5rem;
+}
+.sourceTable h2 {
+  font-size: 1.1rem;
+}
+.sourceTable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--small);
+}
+.sourceTable th,
+.sourceTable td {
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+}
+.sourceTable td {
+  white-space: nowrap;
+}
+.sourceTable small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.sourceTable tbody th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}

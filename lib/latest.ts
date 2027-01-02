@@ -41,8 +41,9 @@ export async function getLatest(key: string | undefined): Promise<Data> {
         const until = data.week === week
           ? Date.parse(week + 'T00:00:00+09:00') + 7 * 86400000
           : now + 3600000;
-        memory = { data, until };
-        return data;
+        const stamped: Data = { ...data, fetchedAt: new Date(now).toISOString() };
+        memory = { data: stamped, until };
+        return stamped;
       }
       if (httpStatus === 200) status = 'empty';
     } catch {
