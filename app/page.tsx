@@ -6,13 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   // GenRank가 느리면 2.5초 뒤 화면부터 보내고, 브라우저가 이어서 받아요.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const data = await Promise.race([
-    getLatest(process.env.GENRANK_API_KEY),
-    new Promise<undefined>((resolve) => {
-      timer = setTimeout(resolve, 2500);
-    }),
-  ]);
-  clearTimeout(timer);
+  const giveUp = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 2500));
+  const data = await Promise.race([getLatest(process.env.GENRANK_API_KEY), giveUp]);
   return <Studio initial={data} />;
 }
