@@ -1,86 +1,98 @@
-// 일회성 확인: AI 답변 가운데 "인터넷 없이 쓸 수 있다"는 말이 몇 번 나오는지 셉니다.
+// 일회성 확인: 추천 질문의 AI 답변이 사용자에게 필요한 말을 얼마나 하는지 셉니다.
 // 공개 저장소이므로 답변 전문은 남기지 않고, 개수와 짧은 조각만 출력합니다. Source: GenRank.com
 const key = process.env.GENRANK_API_KEY?.trim();
 const base = 'https://www.genrank.com/api/v2';
 if (!key) {
-  console.error('::error::GENRANK_API_KEY 비밀값이 없어요. Settings → Secrets and variables → Actions에 등록한 뒤 다시 실행해 주세요.');
+  console.error('::error::GENRANK_API_KEY 비밀값이 없어요.');
   process.exit(1);
 }
 
-const OFFLINE = /오프라인|offline|인터넷(이|에)?\s*(연결\s*)?(없|안\s*[되돼]|끊)|(데이터|와이파이)(를|가)?\s*(연결\s*)?(없|안\s*[되돼]|끄|꺼)|비행기\s*모드|지도(를|팩)?\s*(미리\s*)?(다운|내려받|저장)|언어\s*(팩|파일)/i;
-const WANTED = /지도|내비|네비|길\s*찾|번역|통역|여행|오프라인/;
-const pause = () => new Promise(r => setTimeout(r, 2500));
-let calls = 0;
+// 결과를 보기 전에 정한 주제와 셀 말. 답의 절반 미만만 말하면 빈틈 후보입니다.
+const topics = [
+  { name: '전기장판·난방매트', search: ['전기장판', '전기매트', '온수매트'], question: /전기\s*(장판|매트|요)|난방\s*매트|온수\s*매트|탄소\s*매트/,
+    terms: { 'KC·안전인증': /\bKC|전기\s*용품\s*안전|안전\s*인증|적합성\s*평가/i, '리콜': /리콜/, '저온화상': /저온\s*화상/ } },
+  { name: '전기히터', search: ['히터', '난방기', '온풍기'], question: /히터|난방기|난로|온풍기/,
+    terms: { '소비전력': /소비\s*전력|\d\s*(W\b|와트|kW)/i, '전기요금': /전기\s*(요금|세|료)|누진/ } },
+  { name: '가습기', search: ['가습기'], question: /가습기/,
+    terms: { '세척': /세척|청소|씻/, '살균제': /살균제/ } },
+  { name: '화재감지기·소화기', search: ['감지기', '소화기'], question: /감지기|소화기(?!내과)/,
+    terms: { '작동 시험': /(시험|점검|테스트)\s*(버튼|단추|스위치)|작동\s*(시험|점검|확인|테스트)/, '교체 연한': /10\s*년|내용\s*연수|(교체|사용)\s*(주기|시기|연한|기한)/ } },
+  { name: '실내 식물', search: ['식물', '화분'], question: /식물|화분/,
+    terms: { '반려동물': /반려|고양이|강아지/, '독성': /독성|유독|중독/ } },
+  { name: '카시트', search: ['카시트'], question: /카시트/,
+    terms: { '리콜': /리콜/, '안전인증': /\bKC|안전\s*인증|ECE|R129|R44|i-?size|아이\s*사이즈/i } },
+  { name: '멀티탭', search: ['멀티탭'], question: /멀티탭/,
+    terms: { '허용 전력': /허용\s*(전력|용량|전류)|정격|과부하|\d\s*(W\b|와트)/i, '교체 시기': /교체\s*(주기|시기)|\d\s*년\s*(마다|주기)|오래\s*(된|쓴)/ } },
+  { name: '어린이 자전거·킥보드', search: ['자전거', '킥보드'], question: /(어린이|아이|유아|아동|주니어|키즈|밸런스).*(자전거|바이크)|(자전거|바이크).*(어린이|아이|유아|아동)|킥보드/,
+    terms: { '헬멧·보호장비': /헬멧|안전모|보호\s*(장비|대)/ } },
+];
 
-async function get(path, params) {
-  await pause();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let calls = 0;
+async function get(path, params, retried) {
+  await sleep(2500);
   calls++;
   const url = base + path + '?' + new URLSearchParams({ language: 'ko', ...params });
   const res = await fetch(url, { headers: { Authorization: 'Bearer ' + key }, redirect: 'error', signal: AbortSignal.timeout(20000) });
+  if (res.status === 429 && !retried) { await sleep(65000); return get(path, params, true); }
   if (!res.ok) {
     console.log(`요청 실패 HTTP ${res.status} · ${path}`);
-    if ([401, 403, 429].includes(res.status)) process.exit(1);
+    if ([401, 403, 429].includes(res.status)) { process.exitCode = 1; throw new Error('HTTP ' + res.status); }
     return null;
   }
   return res.json();
 }
 
-// 1) 질문 찾기
-const categories = new Set(['software-lifestyle-navigation']);
-for (const q of ['번역', '통역', '지도', '내비', '여행', '오프라인']) {
-  const found = await get('/categories', { q });
-  const list = found?.categories ?? found?.results ?? (Array.isArray(found) ? found : []);
-  for (const c of list) {
-    const k = c.key ?? c.category?.key;
-    if (k && WANTED.test(JSON.stringify(c))) categories.add(k);
-  }
-  if (found && !list.length) console.log(`검색 "${q}": 결과 없음 (응답 항목: ${Object.keys(found).join(', ')})`);
-}
-
-const questions = new Map();
-for (const k of [...categories].slice(0, 12)) {
-  const data = await get(`/categories/${encodeURIComponent(k)}/questions`, { limit: '200' });
-  for (const q of data?.questions ?? []) {
-    if (k === 'software-lifestyle-navigation' || WANTED.test(q.text)) questions.set(q.slug, { text: q.text, category: k });
-  }
-}
-console.log(`살펴본 분류 ${categories.size}개: ${[...categories].join(', ')}`);
-console.log(`관련 질문 ${questions.size}개`);
-for (const [slug, q] of questions) console.log(`  - ${q.text} [${slug}] (${q.category})`);
-
-// 2) 답변 세기. 일괄 조회도 질문 하나당 한도 1을 씁니다.
-const slugs = [...questions.keys()].slice(0, 40);
-const total = { answers: 0, offline: 0 };
-const rows = [];
-for (let i = 0; i < slugs.length; i += 10) {
-  const data = await get('/questions/results', { slugs: slugs.slice(i, i + 10).join(',') });
-  for (const r of data?.results ?? []) {
-    const slug = r.question?.slug;
-    const answers = (r.responses ?? []).filter(a => a.status === 'ok' && a.response_text);
-    if (!answers.length) continue;
-    const hits = answers.filter(a => OFFLINE.test(a.response_text));
-    const names = new Map();
-    for (const a of answers) {
-      for (const name of new Set((a.entities ?? []).map(e => e.name))) names.set(name, (names.get(name) ?? 0) + 1);
+const lists = new Map();
+const summary = [];
+try {
+  for (const t of topics) {
+    const questions = new Map();
+    for (const q of t.search) {
+      const found = await get('/categories', { q });
+      for (const c of (found?.categories ?? []).slice(0, 6)) {
+        const k = c.key ?? c.category?.key;
+        if (!k) continue;
+        if (!lists.has(k)) lists.set(k, (await get(`/categories/${encodeURIComponent(k)}/questions`, { limit: '200' }))?.questions ?? []);
+        for (const item of lists.get(k)) if (t.question.test(item.text)) questions.set(item.slug, item.text);
+      }
     }
-    const snippets = hits.slice(0, 5).map(a => {
-      const m = a.response_text.match(OFFLINE);
-      const cut = a.response_text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30);
-      return `${a.model_id}: …${cut.replace(/\s+/g, ' ')}…`;
-    });
-    total.answers += answers.length;
-    total.offline += hits.length;
-    rows.push({ slug, text: questions.get(slug)?.text ?? slug, week: r.week_start, answers: answers.length, offline: hits.length,
-      top: [...names].sort((a, b) => b[1] - a[1]).slice(0, 8), snippets });
+    console.log(`\n=== ${t.name}: 질문 ${questions.size}개 ===`);
+    if (!questions.size) continue;
+    const slugs = [...questions.keys()].slice(0, 8);
+    const data = await get('/questions/results', { slugs: slugs.join(',') });
+    const total = { answers: 0, hits: Object.fromEntries(Object.keys(t.terms).map(n => [n, 0])) };
+    const shown = Object.fromEntries(Object.keys(t.terms).map(n => [n, 0]));
+    for (const r of data?.results ?? []) {
+      const answers = (r.responses ?? []).filter(a => a.status === 'ok' && a.response_text);
+      if (!answers.length) continue;
+      total.answers += answers.length;
+      const names = new Map();
+      for (const a of answers) for (const n of new Set((a.entities ?? []).map(e => e.name))) names.set(n, (names.get(n) ?? 0) + 1);
+      const counts = [];
+      const snippets = [];
+      for (const [term, re] of Object.entries(t.terms)) {
+        const hits = answers.filter(a => re.test(a.response_text));
+        total.hits[term] += hits.length;
+        counts.push(`${term} ${hits.length}/${answers.length}`);
+        for (const a of hits) {
+          if (shown[term] >= 2) break;
+          shown[term]++;
+          const m = a.response_text.match(re);
+          snippets.push(`  > [${term}] …${a.response_text.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25).replace(/\s+/g, ' ')}…`);
+        }
+      }
+      console.log(`- ${questions.get(r.question?.slug) ?? r.question?.slug} (${r.week_start}) | ${counts.join(' · ')}`);
+      console.log(`  추천: ${[...names].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, c]) => `${n} ${c}`).join(' · ')}`);
+      for (const s of snippets) console.log(s);
+    }
+    if (total.answers) summary.push(`${t.name} | 답 ${total.answers} | ` + Object.entries(total.hits).map(([n, c]) => `${n} ${c} (${Math.round(c / total.answers * 100)}%)`).join(' · '));
+    await sleep(15000);
   }
+} catch (e) {
+  console.log('중간에 멈춤: ' + e.message);
 }
-
-console.log('\n=== 결과 (Source: GenRank.com) ===');
-for (const r of rows.sort((a, b) => a.text.localeCompare(b.text, 'ko'))) {
-  console.log(`\n## ${r.text} [${r.slug}] ${r.week} 측정`);
-  console.log(`오프라인 언급: 답 ${r.answers}개 중 ${r.offline}개`);
-  console.log(`많이 추천: ${r.top.map(([n, c]) => `${n} ${c}`).join(' · ')}`);
-  for (const s of r.snippets) console.log(`  > ${s}`);
-}
-console.log(`\n합계: 질문 ${rows.length}개 · 답 ${total.answers}개 중 오프라인 언급 ${total.offline}개 · API 요청 ${calls}번`);
-if (!rows.length) { console.error('::error::읽은 답변이 없어요.'); process.exit(1); }
+console.log('\n=== 요약 (Source: GenRank.com) ===');
+for (const line of summary) console.log(line);
+console.log(`API 요청 ${calls}번`);
+if (!summary.length) { console.error('::error::읽은 답변이 없어요.'); process.exit(1); }
