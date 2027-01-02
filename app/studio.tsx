@@ -547,6 +547,8 @@ export default function Studio({ initial }: { initial?: Data }) {
       jump();
     }
   }
+  // 가장 많이 추천됐는데 이 자리에서는 다 못 담는 카메라
+  const missed = ranking.filter((r) => !r.shot.all).sort((a, b) => b.count - a.count)[0];
   function viewPick() {
     if (!best) return;
     if (!photo.sample && analysed.length) {
@@ -658,14 +660,22 @@ export default function Studio({ initial }: { initial?: Data }) {
             </button>
           </div>
         )}
-        {focal && (
-          <p className="focalFact">
-            <a href="#record">{focalLine}</a>{' '}
+        {people > 0 && (
+          <p className="headFact">
+            <a href="#sourceTitle">
+              {missed
+                ? `AI ${votes}곳 중 ${missed.count}곳이 추천한 ${missed.camera.label}, 이 사진에선 ${
+                    missed.shot.count
+                      ? `${people}명 중 ${missed.shot.count}명만 담겨요.`
+                      : '온전히 담기는 얼굴이 없어요.'
+                  }`
+                : `AI가 추천한 ${ranking.length}대 모두 이 자리에서 ${people}명을 담아요.`}
+            </a>{' '}
             <span>
               <a href={source} target="_blank" rel="noreferrer">
                 GenRank
               </a>{' '}
-              · {data.week} 측정
+              · {data.week} {data.fetchedAt ? '측정' : '예시'}
             </span>
           </p>
         )}
