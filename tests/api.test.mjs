@@ -61,3 +61,29 @@ test('bad key and missing models safely return examples', async () => {
     globalThis.fetch = fetchOriginal;
   }
 });
+
+test('keeps the GenRank page slug and the time the answer was received', async () => {
+  const fetchOriginal = globalThis.fetch;
+  try {
+    const fresh = await import('../lib/latest.ts?links');
+    globalThis.fetch = async () => Response.json({
+      week_start: weekNow(Date.now()),
+      models: [{ model_id: 'example', name: '답변 A' }],
+      responses: [{
+        model_id: 'example', status: 'ok',
+        entities: [
+          { rank: 1, name: 'Sony RX100 VII', slug: 'sony-rx100-vii' },
+          { rank: 2, name: 'Ricoh GR IV' },
+        ],
+      }],
+    });
+    const data = await fresh.getLatest('test-only');
+    assert.deepEqual(data.rows[0].links, { 'rx100-vii': 'sony-rx100-vii' });
+    assert.ok(!Number.isNaN(Date.parse(data.fetchedAt)));
+    const { entitySlug, entityUrl } = await import('../lib/cameras.ts');
+    assert.equal(entitySlug(data, 'gr-iv'), undefined);
+    assert.equal(entityUrl(entitySlug(data, 'rx100-vii')), 'https://www.genrank.com/ko-kr/e/sony-rx100-vii');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});

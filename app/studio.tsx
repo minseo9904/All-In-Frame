@@ -19,7 +19,17 @@ import {
   Camera as CameraIcon,
   ImagePlus,
 } from 'lucide-react';
-import { cameras, example, source, question, byId, type Data, type Camera } from '../lib/cameras';
+import {
+  cameras,
+  example,
+  source,
+  question,
+  byId,
+  entitySlug,
+  entityUrl,
+  type Data,
+  type Camera,
+} from '../lib/cameras';
 import { evaluate, defaults, lengthText, clamp, type Setup } from '../lib/frame';
 import { decodePhoto, demoShot, type Shot } from '../lib/photo';
 import { Logo, BodyIcon } from './kit';
@@ -155,9 +165,40 @@ function notice(data: Data) {
   }[data.status];
 }
 const initialId = 'gr-iiix';
-export default function Studio() {
-  const [data, setData] = useState(example),
-    [loading, setLoading] = useState(true);
+/** 서버와 브라우저에서 같은 글자가 나오도록 한국 시간을 직접 계산해요. */
+function clock(iso: string) {
+  const d = new Date(Date.parse(iso) + 9 * 3600000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+}
+type Demo = 'slow' | 'empty' | 'error';
+function stateMessage(data: Data, loading: boolean, slow: boolean) {
+  const week = data.week.replaceAll('-', '.');
+  if (loading && slow) return `GenRank 응답이 늦어요. ${week} 기록을 먼저 보여 드리고 있어요.`;
+  if (data.status === 'error')
+    return `GenRank에서 새 답을 받지 못했어요. 아래는 ${week} 예시예요.`;
+  if (data.status === 'empty')
+    return `이번 답에서 사양을 확인한 카메라를 찾지 못했어요. 아래는 ${week} 예시예요.`;
+  if (data.status === 'stale') return `새 답을 받지 못해 이전에 받은 ${week} 기록을 보여 드려요.`;
+  if (!loading && data.status === 'sample')
+    return `GenRank API가 연결되지 않아 ${week} 예시를 보여 드려요.`;
+  return '';
+}
+function GenRankLink({ data, camera, short }: { data: Data; camera: Camera; short?: boolean }) {
+  const slug = entitySlug(data, camera.id);
+  return (
+    <a href={slug ? entityUrl(slug) : source} target="_blank" rel="noreferrer">
+      {short ? '' : 'GenRank '}
+      {slug ? '제품 페이지' : '추천 원문'}
+    </a>
+  );
+}
+export default function Studio({ initial }: { initial?: Data }) {
+  const [data, setData] = useState(initial ?? example),
+    [loading, setLoading] = useState(initial?.status !== 'api');
+  const [attempt, setAttempt] = useState(0),
+    [slow, setSlow] = useState(false),
+    [demo, setDemo] = useState<Demo | null>(null);
   const [rowIndex, setRowIndex] = useState(0),
     [chosen, choose] = useState(initialId);
   const [shots, setShots] = useState<Shot[]>(() => [demoShot()]);
@@ -174,6 +215,7 @@ export default function Studio() {
     sequence = useRef(0);
   const [hasMore, setHasMore] = useState(false);
   const top = useRef<HTMLDivElement>(null);
+  const hasReal = useRef(Boolean(initial?.fetchedAt));
   const row = data.rows[rowIndex] || data.rows[0];
   const supported = row.ids.map(byId);
   const showAll = hasMore || row.ids.indexOf(chosen) > 3;
@@ -207,6 +249,9 @@ export default function Studio() {
         if (!res.ok) throw Error();
         const fresh = (await res.json()) as Data;
         if (!fresh?.rows?.length) throw Error();
+        // 실제 데이터를 이미 보여 주고 있으면 예시로 바꾸지 않아요.
+        if (hasReal.current && !fresh.fetchedAt) throw Error();
+        if (fresh.fetchedAt) hasReal.current = true;
         const target = new URLSearchParams(location.search).get('camera');
         const group = target ? fresh.rows.findIndex((r) => r.ids.includes(target)) : -1;
         if (!ac.signal.aborted) {
@@ -224,13 +269,29 @@ export default function Studio() {
         }
       })
       .catch(() => {
-        if (!ac.signal.aborted) setData({ ...example, status: 'error' });
+        // 서버가 이미 실제 데이터를 그렸다면 지우지 않고 '이전 기록'으로 알려요.
+        if (!ac.signal.aborted)
+          setData((current) =>
+            current.status === 'api' || current.status === 'stale'
+              ? { ...current, status: 'stale' }
+              : { ...example, status: 'error' },
+          );
       })
       .finally(() => {
         if (!ac.signal.aborted) setLoading(false);
       });
     return () => ac.abort();
+  }, [attempt]);
+  useEffect(() => {
+    const value = new URLSearchParams(location.search).get('demo');
+    if (value === 'slow' || value === 'empty' || value === 'error') setDemo(value);
   }, []);
+  useEffect(() => {
+    setSlow(false);
+    if (!loading) return;
+    const timer = setTimeout(() => setSlow(true), 2500);
+    return () => clearTimeout(timer);
+  }, [loading, attempt]);
   useEffect(() => {
     const all = urls.current;
     return () => {
@@ -434,6 +495,18 @@ export default function Studio() {
     }
   }
   const locator = <>출처: GenRank.com</>;
+  const notify = demo
+    ? stateMessage({ ...data, status: demo === 'slow' ? data.status : demo }, demo === 'slow', true)
+    : stateMessage(data, loading, slow);
+  const listed = new Map<string, number>();
+  for (const r of data.rows)
+    if (r.name !== '직접 선택')
+      for (const id of r.ids) listed.set(id, (listed.get(id) ?? 0) + 1);
+  const ranking = Array.from(listed, ([id, count]) => ({
+    camera: byId(id),
+    count,
+    shot: evaluate(photo, byId(id).mm),
+  })).sort((a, b) => a.shot.step - b.shot.step || b.count - a.count);
   function viewPick() {
     if (!best) return;
     if (!photo.sample && analysed.length) {
@@ -528,6 +601,23 @@ export default function Studio() {
             </button>
           </div>
         )}
+        {notify && (
+          <div className="stateNotice" role="status">
+            <p>
+              {notify}
+              {demo && <small>안내 문구 확인용 화면이에요. 아래 데이터는 바뀌지 않아요.</small>}
+            </p>
+            <button
+              onClick={() => {
+                setDemo(null);
+                setLoading(true);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              다시 불러오기
+            </button>
+          </div>
+        )}
         <div className="studio">
           <section className="viewer" aria-label="화각 미리보기">
             <Finder
@@ -581,6 +671,9 @@ export default function Studio() {
                     </button>
                   ))}
                 </div>
+                <p className="pickLink">
+                  {camera.make} {camera.label} · <GenRankLink data={data} camera={camera} />
+                </p>
                 <div className="apart sourceRow">
                   <div>
                     <a target="_blank" href={source} rel="noreferrer">
@@ -801,7 +894,8 @@ export default function Studio() {
                   모델이 등장해요.{' '}
                   {isAlbum
                     ? '원래 자리에서 모두 나온 장수를 비교했어요. 동점일 때는 더 자주 추천된 모델을 골랐어요.'
-                    : '모두 담기는 모델 중 가장 자주 추천된 카메라예요.'}
+                    : '모두 담기는 모델 중 가장 자주 추천된 카메라예요.'}{' '}
+                  <GenRankLink data={data} camera={best.camera} />
                 </p>
               </div>
               {camera.id !== best.camera.id && (
@@ -829,8 +923,56 @@ export default function Studio() {
               {locator}
             </a>{' '}
             · {data.week} 측정 · {loading ? '업데이트 확인 중' : notice(data)}
+            {data.fetchedAt && ` · ${clock(data.fetchedAt)}에 받음`}
           </div>
         </section>
+        {people > 0 && (
+          <section className="sourceTable" aria-labelledby="sourceTitle">
+            <h2 id="sourceTitle">AI가 추천한 카메라 {ranking.length}대, 이 사진에서는</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">카메라</th>
+                  <th scope="col">사진에</th>
+                  <th scope="col">추천한 AI</th>
+                  <th scope="col">GenRank</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranking.map(({ camera: c, count, shot }) => (
+                  <tr key={c.id}>
+                    <th scope="row">
+                      <button onClick={() => preview(c, data.rows.findIndex((r) => r.ids.includes(c.id)))}>
+                        {c.label}
+                      </button>
+                      <small>{c.mm} mm</small>
+                    </th>
+                    <td>
+                      {shot.all
+                        ? `${people}명 모두`
+                        : `${people}명 중 ${shot.count}명`}
+                      {!shot.all && <small>{lengthText(shot.step)} 뒤로</small>}
+                    </td>
+                    <td>
+                      {votes}곳 중 {count}곳
+                    </td>
+                    <td>
+                      <GenRankLink data={data} camera={c} short />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="fine">
+              <a href={source} target="_blank" rel="noreferrer">
+                {locator}
+              </a>{' '}
+              · “{question}” · {data.week} 측정
+              {!data.fetchedAt && ' · 저장해 둔 예시'}
+              {data.fetchedAt && ` · ${clock(data.fetchedAt)}에 받음`}
+            </p>
+          </section>
+        )}
         <footer>
           <span>
             <ShieldCheck size={16} />
@@ -1088,6 +1230,7 @@ export default function Studio() {
               <button onClick={() => preview(c)}>
                 {c.make} {c.label} · {c.mm} mm
               </button>
+              <GenRankLink data={data} camera={c} />
               <a href={'/camera/' + c.id} target="_blank" rel="noreferrer">
                 사양 보기
               </a>
