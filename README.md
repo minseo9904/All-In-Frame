@@ -17,6 +17,14 @@
 
 [![우리 다 나와 실제 화면. 3 m 거리에서 리코 GR IIIx를 선택하면 네 명 중 가운데 두 명만 흰색 프레임에 들어오고, 1 m 뒤에서 보기를 제안합니다.](docs/screenshots/studio.png)](https://all-in-frame.vercel.app/?camera=gr-iiix)
 
+## 휴대폰 화면
+
+| 첫 화면 | 추천 기록과 비교표 | 조회 실패 안내 (확인용) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/mobile-first.png" width="260" alt="휴대폰 첫 화면. AI 6곳 중 4곳이 추천한 X100VI가 이 사진에서는 4명 중 2명만 담긴다는 문장, 예시 사진, 촬영 결과가 차례로 보입니다."> | <img src="docs/screenshots/mobile-record.png" width="260" alt="GenRank 추천 기록의 지난주 비교, 화각을 말한 AI, 카메라별 제품 페이지 링크가 있는 비교표"> | <img src="docs/screenshots/mobile-error.png" width="260" alt="GenRank에서 새 답을 받지 못했다는 안내와 다시 불러오기 버튼"> |
+
+폭 500 px 브라우저에서 2027년 1월 2일에 찍은 화면입니다.
+
 ## 네 명을 한 장에 담는 두 가지 방법
 
 바닷가 단체사진은 **3 m 거리에서 24 mm**로 찍었다고 가정합니다. 같은 자리에서 리코 GR IIIx(40 mm)로 바꾸면 원본의 가로와 세로가 각각 60%만 들어옵니다. 그래서 양 끝에 선 두 친구의 얼굴이 흰색 프레임을 벗어납니다.
@@ -48,7 +56,7 @@
     <th width="50%">카메라별 결과 비교 · 뒤쪽 여유 0 m</th>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/screenshots/genrank.png" alt="GenRank 추천 기록에서 네이버 AI 브리핑의 카메라 6대와 제조사 사양 링크를 보여 주는 화면"></td>
+    <td valign="top"><img src="docs/screenshots/genrank.png" alt="GenRank 추천 기록에서 네이버 AI 브리핑의 카메라 6대와 GenRank 제품 페이지, 제조사 사양 링크를 보여 주는 화면"></td>
     <td valign="top"><img src="docs/screenshots/comparison.png" alt="RX100 VII, GR IV, PowerShot V1, TZ99는 제자리에서 촬영할 수 있고 X100VI는 50 cm, GR IIIx는 1 m가 더 필요한 비교표"></td>
   </tr>
 </table>
