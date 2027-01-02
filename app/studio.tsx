@@ -27,6 +27,8 @@ import {
   byId,
   entitySlug,
   entityUrl,
+  countByCamera,
+  weeklyChange,
   type Data,
   type Camera,
 } from '../lib/cameras';
@@ -165,6 +167,7 @@ function notice(data: Data) {
   }[data.status];
 }
 const initialId = 'gr-iiix';
+import { usePicks, SavedPicks } from './saved';
 /** 서버와 브라우저에서 같은 글자가 나오도록 한국 시간을 직접 계산해요. */
 function clock(iso: string) {
   const d = new Date(Date.parse(iso) + 9 * 3600000);
@@ -210,6 +213,9 @@ export default function Studio({ initial }: { initial?: Data }) {
     [toast, setToast] = useState(''),
     [dragging, setDragging] = useState(false);
   const [saving, setSaving] = useState(false);
+  const picks = usePicks();
+  const [openSettings, setOpenSettings] = useState(false),
+    [allRows, setAllRows] = useState(false);
   const urls = useRef(new Set<string>()),
     fileInput = useRef<HTMLInputElement>(null),
     sequence = useRef(0);
@@ -498,15 +504,49 @@ export default function Studio({ initial }: { initial?: Data }) {
   const notify = demo
     ? stateMessage({ ...data, status: demo === 'slow' ? data.status : demo }, demo === 'slow', true)
     : stateMessage(data, loading, slow);
-  const listed = new Map<string, number>();
-  for (const r of data.rows)
-    if (r.name !== '직접 선택')
-      for (const id of r.ids) listed.set(id, (listed.get(id) ?? 0) + 1);
-  const ranking = Array.from(listed, ([id, count]) => ({
+  const change = weeklyChange(data);
+  const focal = data.focal;
+  const focalLine = !focal
+    ? ''
+    : focal.models.length === focal.total
+      ? `AI 답 ${focal.total}개 모두 화각을 말했어요.`
+      : focal.models.length
+        ? `AI 답 ${focal.total}개 중 ${focal.models.length}개만 화각을 말했어요.`
+        : `AI 답 ${focal.total}개 모두 화각은 말하지 않았어요.`;
+  const ranking = Array.from(countByCamera(data.rows), ([id, count]) => ({
     camera: byId(id),
     count,
     shot: evaluate(photo, byId(id).mm),
   })).sort((a, b) => a.shot.step - b.shot.step || b.count - a.count);
+  async function share() {
+    const plan = evaluate(photo, camera.mm);
+    const where = plan.all
+      ? '지금 자리에서 촬영'
+      : plan.possible
+        ? lengthText(plan.step) + ' 더 뒤에서 촬영'
+        : '뒤 공간이 부족해요';
+    const text = `[촬영 메모] ${camera.make} ${camera.label} (${camera.mm}mm) · ${people}명 · ${where}`;
+    const url = location.origin + '/?camera=' + camera.id;
+    try {
+      if (navigator.share) await navigator.share({ title: '우리 다 나와?', text, url });
+      else {
+        await navigator.clipboard.writeText(text + '\n' + url);
+        setToast('촬영 메모를 복사했어요.');
+      }
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') setToast('메모를 보내지 못했어요.');
+    }
+  }
+  function showPick(id: string) {
+    const found = data.rows.findIndex((r) => r.ids.includes(id));
+    if (found !== -1) preview(byId(id), found);
+    else {
+      setData({ ...data, rows: [...data.rows, { name: '직접 선택', ids: [id], total: 1 }] });
+      setRowIndex(data.rows.length);
+      choose(id);
+      jump();
+    }
+  }
   function viewPick() {
     if (!best) return;
     if (!photo.sample && analysed.length) {
@@ -618,6 +658,18 @@ export default function Studio({ initial }: { initial?: Data }) {
             </button>
           </div>
         )}
+        {focal && (
+          <p className="focalFact">
+            <a href="#record">{focalLine}</a>{' '}
+            <span>
+              <a href={source} target="_blank" rel="noreferrer">
+                GenRank
+              </a>{' '}
+              · {data.week} 측정
+            </span>
+          </p>
+        )}
+        <SavedPicks picks={picks} data={data} scene={photo} onShow={showPick} />
         <div className="studio">
           <section className="viewer" aria-label="화각 미리보기">
             <Finder
@@ -672,7 +724,12 @@ export default function Studio({ initial }: { initial?: Data }) {
                   ))}
                 </div>
                 <p className="pickLink">
-                  {camera.make} {camera.label} · <GenRankLink data={data} camera={camera} />
+                  <span>
+                    {camera.make} {camera.label} · <GenRankLink data={data} camera={camera} />
+                  </span>
+                  <button aria-pressed={picks.has(camera.id)} onClick={() => picks.toggle(camera.id, data)}>
+                    {picks.has(camera.id) ? '후보에 담음' : '후보 담기'}
+                  </button>
                 </p>
                 <div className="apart sourceRow">
                   <div>
@@ -745,8 +802,23 @@ export default function Studio({ initial }: { initial?: Data }) {
                 )}
                 {cta}
               </button>
+              {people > 0 && (
+                <button className="memo" disabled={edit || photo.scanning} onClick={share}>
+                  촬영 메모 보내기
+                </button>
+              )}
             </section>
-            <section className="settings">
+            <section className={openSettings ? 'settings open' : 'settings'}>
+              <button
+                className="settingsToggle"
+                aria-expanded={openSettings}
+                onClick={() => setOpenSettings(!openSettings)}
+              >
+                <span>
+                  조건 바꾸기 · 거리 {lengthText(cfg.distance)} · 원본 {cfg.mm} mm
+                </span>
+                <ChevronDown className={openSettings ? 'rotated' : ''} size={16} />
+              </button>
               <div className="apart">
                 <h2>촬영 조건</h2>
                 <button
@@ -857,7 +929,7 @@ export default function Studio({ initial }: { initial?: Data }) {
             </button>
           </aside>
         </div>
-        <section className="discovery">
+        <section className="discovery" id="record">
           <div className="apart trace">
             <span className="label">
               <CameraIcon />
@@ -925,6 +997,52 @@ export default function Studio({ initial }: { initial?: Data }) {
             · {data.week} 측정 · {loading ? '업데이트 확인 중' : notice(data)}
             {data.fetchedAt && ` · ${clock(data.fetchedAt)}에 받음`}
           </div>
+          {change && (
+            <div className="change">
+              <h3>지난주({change.week})와 비교</h3>
+              {!change.added.length && !change.removed.length && (
+                <p>추천된 카메라 목록이 같아요.</p>
+              )}
+              {(
+                [
+                  ['새로 들어온 카메라', change.added, data],
+                  ['빠진 카메라', change.removed, { ...data, rows: data.previous!.rows }],
+                ] as const
+              ).map(
+                ([title, ids, from]) =>
+                  ids.length > 0 && (
+                    <p key={title}>
+                      <b>{title}</b>
+                      {ids.map((id) => {
+                        const slug = entitySlug(from, id);
+                        return (
+                          <a
+                            key={id}
+                            href={slug ? entityUrl(slug) : source}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {byId(id).label}
+                          </a>
+                        );
+                      })}
+                    </p>
+                  ),
+              )}
+            </div>
+          )}
+          {focal && (
+            <div className="change">
+              <h3>{focalLine}</h3>
+              <p>
+                {focal.models.length > 0 && <>화각을 말한 AI: {focal.models.join(', ')}. </>}
+                답에 ‘화각’, ‘초점거리’, ‘광각’, ‘환산’, mm 범위 같은 말이 있는지 센 결과예요.{' '}
+                <a href={source} target="_blank" rel="noreferrer">
+                  GenRank에서 원문 보기
+                </a>
+              </p>
+            </div>
+          )}
         </section>
         {people > 0 && (
           <section className="sourceTable" aria-labelledby="sourceTitle">
@@ -939,8 +1057,8 @@ export default function Studio({ initial }: { initial?: Data }) {
                 </tr>
               </thead>
               <tbody>
-                {ranking.map(({ camera: c, count, shot }) => (
-                  <tr key={c.id}>
+                {ranking.map(({ camera: c, count, shot }, i) => (
+                  <tr key={c.id} className={!allRows && i >= 5 ? 'extra' : undefined}>
                     <th scope="row">
                       <button onClick={() => preview(c, data.rows.findIndex((r) => r.ids.includes(c.id)))}>
                         {c.label}
@@ -955,6 +1073,13 @@ export default function Studio({ initial }: { initial?: Data }) {
                     </td>
                     <td>
                       {votes}곳 중 {count}곳
+                      {change && count !== (change.before.get(c.id) ?? 0) && (
+                        <small>
+                          {!change.before.has(c.id)
+                            ? '새로 들어옴'
+                            : `지난주 ${change.before.get(c.id)}곳`}
+                        </small>
+                      )}
                     </td>
                     <td>
                       <GenRankLink data={data} camera={c} short />
@@ -963,6 +1088,11 @@ export default function Studio({ initial }: { initial?: Data }) {
                 ))}
               </tbody>
             </table>
+            {ranking.length > 5 && (
+              <button className="rowsToggle" aria-expanded={allRows} onClick={() => setAllRows(!allRows)}>
+                {allRows ? '5대만 보기' : `전체 ${ranking.length}대 보기`}
+              </button>
+            )}
             <p className="fine">
               <a href={source} target="_blank" rel="noreferrer">
                 {locator}

@@ -89,7 +89,7 @@ test('fallback without key and simulated authenticated API result cached', async
   globalThis.fetch = async (url, opts) => {
     calls++;
     assert.equal(opts.headers.Authorization, 'Bearer testlocal');
-    assert.match(url, /questions\/electronics-cameras-best-general-2\/results\?language=ko$/);
+    assert.match(url, /questions\/electronics-cameras-best-general-2\/results\?language=ko(&week=\d{4}-\d{2}-\d{2})?$/);
     return Response.json({
       week_start: weekNow(Date.now()),
       models: [{ name: '예시', model_id: 'y' }],
@@ -102,7 +102,8 @@ test('fallback without key and simulated authenticated API result cached', async
     assert.deepEqual(data.rows[0].ids, ['gr-iiix']);
     assert.equal(JSON.stringify(data).includes('testlocal'), false);
     await getLatest('testlocal');
-    assert.equal(calls, 1);
+    // 이번 주와 지난주를 한 번씩만 요청하고 이후에는 보관한 값을 써요.
+    assert.equal(calls, 2);
   } finally {
     globalThis.fetch = original;
   }

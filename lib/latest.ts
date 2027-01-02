@@ -13,10 +13,11 @@ export function weekNow(time: number) {
 
 // Called only from the server and the local connection check.
 // Never return the upstream body, authentication headers or raw error messages.
-export async function requestRecommendations(key: string) {
-  const response = await fetch(endpoint, {
+export async function requestRecommendations(key: string, week?: string) {
+  const response = await fetch(week ? endpoint + '&week=' + week : endpoint, {
     headers: { Authorization: 'Bearer ' + key.trim() },
-    signal: AbortSignal.timeout(6500),
+    // 지난주 결과는 덤이라 오래 기다리지 않아요.
+    signal: AbortSignal.timeout(week ? 2000 : 6500),
     cache: 'no-store',
     redirect: 'error',
   });
@@ -25,6 +26,9 @@ export async function requestRecommendations(key: string) {
     data: response.ok ? parseResults(await response.json()) : null,
   };
 }
+
+const weekBefore = (week: string) =>
+  new Date(Date.parse(week + 'T00:00:00Z') - 7 * 86400000).toISOString().slice(0, 10);
 
 export async function getLatest(key: string | undefined): Promise<Data> {
   if (!key?.trim()) return example;
@@ -35,13 +39,24 @@ export async function getLatest(key: string | undefined): Promise<Data> {
   const load = async (): Promise<Data> => {
     let status: Data['status'] = 'error';
     try {
+      const guess = weekBefore(weekNow(now));
+      const early = requestRecommendations(key!, guess).catch(() => null);
       const { data, httpStatus } = await requestRecommendations(key!);
       if (data) {
+        const wanted = weekBefore(data.week);
+        const old = (
+          wanted === guess ? await early : await requestRecommendations(key!, wanted).catch(() => null)
+        )?.data;
+        const before = old && old.week < data.week ? { week: old.week, rows: old.rows } : undefined;
         const week = weekNow(now);
-        const until = data.week === week
+        const until = before && data.week === week
           ? Date.parse(week + 'T00:00:00+09:00') + 7 * 86400000
           : now + 3600000;
-        const stamped: Data = { ...data, fetchedAt: new Date(now).toISOString() };
+        const stamped: Data = {
+          ...data,
+          fetchedAt: new Date(now).toISOString(),
+          ...(before ? { previous: before } : {}),
+        };
         memory = { data: stamped, until };
         return stamped;
       }
