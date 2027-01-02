@@ -137,7 +137,8 @@ export function parseResults(data: unknown): Data | null {
   type Payload = {
     week_start?: string;
     models?: { model_id: string; name: string }[];
-    responses?: { status: string; model_id: string; entities?: { name: string; rank: number; slug?: unknown }[] }[];
+    responses?: { status: string; model_id: string; entities?: { id?: unknown; name: string; rank: number; slug?: unknown }[] }[];
+    entities?: { id?: unknown; slug?: unknown }[];
   };
   const p = data as Payload;
   if (
@@ -149,6 +150,10 @@ export function parseResults(data: unknown): Data | null {
   )
     return null;
   const rows: Row[] = [];
+  // 답변 항목에 slug가 없으면 응답의 전체 항목 목록에서 같은 id를 찾아요.
+  const slugs = new Map<unknown, unknown>(
+    Array.isArray(p.entities) ? p.entities.filter((e) => e?.id).map((e) => [e.id, e.slug]) : [],
+  );
   for (const r of p.responses) {
     if (r.status !== 'ok' || !Array.isArray(r.entities)) continue;
     const group = p.models.find((m) => m.model_id === r.model_id);
@@ -164,8 +169,8 @@ export function parseResults(data: unknown): Data | null {
       const id = cameras.find((cam) => cam.re.test(cleaned))?.id;
       if (id && !ids.includes(id)) {
         ids.push(id);
-        if (typeof item.slug === 'string' && item.slug && item.slug.length <= 200)
-          links[id] = item.slug;
+        const slug = item.slug || slugs.get(item.id);
+        if (typeof slug === 'string' && slug && slug.length <= 200) links[id] = slug;
       }
     }
     if (ids.length && typeof name === 'string')

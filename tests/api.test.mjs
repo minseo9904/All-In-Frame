@@ -87,3 +87,14 @@ test('keeps the GenRank page slug and the time the answer was received', async (
     globalThis.fetch = fetchOriginal;
   }
 });
+
+test('finds the slug in the entity list when an answer only has the id', async () => {
+  const { parseResults } = await import('../lib/cameras.ts');
+  const data = parseResults({
+    week_start: '2026-12-27',
+    models: [{ model_id: 'example', name: '답변 A' }],
+    entities: [{ id: 'e1', slug: 'ricoh-gr-iv' }],
+    responses: [{ model_id: 'example', status: 'ok', entities: [{ id: 'e1', rank: 1, name: 'Ricoh GR IV' }] }],
+  });
+  assert.deepEqual(data.rows[0].links, { 'gr-iv': 'ricoh-gr-iv' });
+});
